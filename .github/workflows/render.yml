@@ -9,6 +9,12 @@ on:
         default: "gold"
         type: choice
         options: [gold, crimson, violet, mono, cobalt]
+      motion:
+        description: "Pack de movimiento y transiciones (classic=v1 original, glitch, cinema, pop, whip)"
+        required: false
+        default: "classic"
+        type: choice
+        options: [classic, glitch, cinema, pop, whip]
       crf:
         description: "Calidad H.264 (CRF, menor = mejor calidad; 16 recomendado)"
         required: false
@@ -69,8 +75,8 @@ jobs:
       - name: Render high-quality video
         run: |
           mkdir -p out
-          npx remotion render src/index.ts RagDollEdit "out/rag-doll-${{ inputs.theme }}-1080p60.mp4" \
-            --props='{"theme":"${{ inputs.theme }}"}' \
+          npx remotion render src/index.ts RagDollEdit "out/rag-doll-${{ inputs.theme }}-${{ inputs.motion }}-1080p60.mp4" \
+            --props='{"theme":"${{ inputs.theme }}","motion":"${{ inputs.motion }}"}' \
             --codec=h264 \
             --crf="${{ inputs.crf }}" \
             --scale="${{ inputs.scale }}" \
@@ -84,11 +90,11 @@ jobs:
 
       - name: Verify output with ffprobe
         run: |
-          ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames -of default=noprint_wrappers=1 "out/rag-doll-${{ inputs.theme }}-1080p60.mp4"
+          ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames -of default=noprint_wrappers=1 "out/rag-doll-${{ inputs.theme }}-${{ inputs.motion }}-1080p60.mp4"
 
       - name: Upload rendered video artifact
         uses: actions/upload-artifact@v4
         with:
-          name: rag-doll-${{ inputs.theme }}-1080p60
-          path: out/rag-doll-${{ inputs.theme }}-1080p60.mp4
+          name: rag-doll-${{ inputs.theme }}-${{ inputs.motion }}-1080p60
+          path: out/rag-doll-${{ inputs.theme }}-${{ inputs.motion }}-1080p60.mp4
           retention-days: 14

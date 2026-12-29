@@ -2,6 +2,7 @@ import React from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { BackgroundStage } from "./BackgroundStage";
 import { CameraRig } from "./CameraRig";
+import { FrameOverlay } from "./FrameOverlay";
 import { KineticLyrics } from "./KineticLyrics";
 import { SpotifyPlayer } from "./SpotifyPlayer";
 import { clamp01, findLastIndex, getPulse, getSceneAt } from "./beatUtils";
@@ -9,16 +10,20 @@ import editDataJson from "./editData.json";
 import type { EditData } from "./types";
 import { THEMES } from "./themes";
 import type { ThemeId } from "./themes";
+import { MOTIONS } from "./motions";
+import type { MotionId } from "./motions";
 
 const DATA = editDataJson as EditData;
 const TRIPLE_FLASH_TIMES = [16.86, 17.68, 18.68];
 
 export type EditCompositionProps = {
   theme: ThemeId;
+  motion: MotionId;
 };
 
-export const EditComposition: React.FC<EditCompositionProps> = ({ theme }) => {
+export const EditComposition: React.FC<EditCompositionProps> = ({ theme, motion }) => {
   const T = THEMES[theme] ?? THEMES.gold;
+  const M = MOTIONS[motion] ?? MOTIONS.classic;
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
@@ -27,6 +32,8 @@ export const EditComposition: React.FC<EditCompositionProps> = ({ theme }) => {
   const downbeatPulse = getPulse(DATA.downbeats, t, 0.28);
   const tripleFlash = getPulse(TRIPLE_FLASH_TIMES, t, 0.22);
   const cutIndex = findLastIndex(DATA.cuts, t);
+  const cutAge = t - (DATA.cuts[cutIndex] ?? 0);
+  const cutFlash = getPulse(DATA.cuts, t, 0.09);
   const beatIndex = findLastIndex(DATA.beats, t);
   const clipStartFrame = Math.round((DATA.cuts[cutIndex] ?? 0) * fps);
   const energy = DATA.energy[Math.min(frame, DATA.energy.length - 1)] ?? 0;
@@ -79,6 +86,7 @@ export const EditComposition: React.FC<EditCompositionProps> = ({ theme }) => {
         bass={bass}
         brollClip={brollClip}
         theme={T}
+        motion={M}
       />
 
       <CameraRig
@@ -88,6 +96,9 @@ export const EditComposition: React.FC<EditCompositionProps> = ({ theme }) => {
         beatPulse={beatPulse}
         downbeatPulse={downbeatPulse}
         bass={bass}
+        motion={M}
+        cutIndex={cutIndex}
+        cutAge={cutAge}
       >
         <SpotifyPlayer
           t={t}
@@ -118,7 +129,7 @@ export const EditComposition: React.FC<EditCompositionProps> = ({ theme }) => {
       {/* Subtle beat flash overlay on strong downbeats */}
       <AbsoluteFill
         style={{
-          background: `radial-gradient(circle at 50% 50%, rgba(${T.flashWhite},${(downbeatPulse * 0.12).toFixed(3)}) 0%, rgba(${T.flashColor},${(downbeatPulse * 0.12).toFixed(3)}) 45%, transparent 100%)`,
+          background: `radial-gradient(circle at 50% 50%, rgba(${T.flashWhite},${(downbeatPulse * 0.12 * M.flash).toFixed(3)}) 0%, rgba(${T.flashColor},${(downbeatPulse * 0.12 * M.flash).toFixed(3)}) 45%, transparent 100%)`,
           mixBlendMode: "screen",
           pointerEvents: "none",
           zIndex: 12,
@@ -129,10 +140,35 @@ export const EditComposition: React.FC<EditCompositionProps> = ({ theme }) => {
       {tripleFlash > 0.01 && (
         <AbsoluteFill
           style={{
-            background: `radial-gradient(circle at 50% 55%, rgba(${T.tripleHighlightRgb},${(tripleFlash * 0.22).toFixed(3)}) 0%, rgba(${T.flashColor},${(tripleFlash * 0.28).toFixed(3)}) 38%, transparent 78%)`,
+            background: `radial-gradient(circle at 50% 55%, rgba(${T.tripleHighlightRgb},${(tripleFlash * 0.22 * M.flash).toFixed(3)}) 0%, rgba(${T.flashColor},${(tripleFlash * 0.28 * M.flash).toFixed(3)}) 38%, transparent 78%)`,
             mixBlendMode: "screen",
             pointerEvents: "none",
             zIndex: 13,
+          }}
+        />
+      )}
+
+      {/* Frame, texture and HUD overlays per motion pack */}
+      <FrameOverlay
+        t={t}
+        frame={frame}
+        sceneId={scene.id}
+        beatPulse={beatPulse}
+        downbeatPulse={downbeatPulse}
+        cutIndex={cutIndex}
+        cutAge={cutAge}
+        theme={T}
+        motion={M}
+      />
+
+      {/* Hard cut flash for glitch / pop packs */}
+      {(M.id === "glitch" || M.id === "pop") && cutFlash > 0.02 && (
+        <AbsoluteFill
+          style={{
+            backgroundColor: `rgba(${T.flashWhite},${(cutFlash * (M.id === "glitch" ? 0.14 : 0.1)).toFixed(3)})`,
+            mixBlendMode: "screen",
+            pointerEvents: "none",
+            zIndex: 16,
           }}
         />
       )}

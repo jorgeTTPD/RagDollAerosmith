@@ -2,6 +2,7 @@ import React from "react";
 import { AbsoluteFill, OffthreadVideo, Sequence, staticFile } from "remotion";
 import type { SceneId } from "./types";
 import type { Theme } from "./themes";
+import type { Motion } from "./motions";
 
 interface BackgroundStageProps {
   t: number;
@@ -16,10 +17,12 @@ interface BackgroundStageProps {
   bass: number;
   brollClip: string;
   theme: Theme;
+  motion: Motion;
 }
 
 export const BackgroundStage: React.FC<BackgroundStageProps> = ({
   t,
+  frame,
   sceneId,
   beatPulse,
   downbeatPulse,
@@ -30,6 +33,7 @@ export const BackgroundStage: React.FC<BackgroundStageProps> = ({
   bass,
   brollClip,
   theme,
+  motion,
 }) => {
   const isOverdrive = sceneId === "triple";
   const isOutro = sceneId === "outro";
@@ -43,14 +47,23 @@ export const BackgroundStage: React.FC<BackgroundStageProps> = ({
   const primaryAlpha = isOverdrive ? 0.62 : isOutro ? 0.46 : 0.42;
   const primaryHue = `rgba(${theme.glowA}, ${(primaryAlpha + beatPulse * 0.08).toFixed(3)})`;
   const secondaryHue = `rgba(${theme.glowB}, ${(0.2 + downbeatPulse * 0.12).toFixed(3)})`;
-  const clipOpacity = Math.min(0.6, theme.bgOpacity + energy * theme.energyOpacity + (isOverdrive ? 0.06 : 0));
+  const clipOpacity = Math.min(
+    0.6,
+    theme.bgOpacity + energy * theme.energyOpacity + (isOverdrive ? 0.06 : 0)
+  );
+  const bgFilter =
+    motion.id === "classic"
+      ? theme.bgFilter
+      : `${theme.bgFilter} saturate(${(1 + motion.bgSat).toFixed(2)}) contrast(${(1 + motion.bgContrast).toFixed(2)})`;
+  const isGlitch = motion.id === "glitch";
+  const isPop = motion.id === "pop";
 
   return (
     <AbsoluteFill style={{ backgroundColor: theme.base, overflow: "hidden" }}>
       <AbsoluteFill
         style={{
           opacity: clipOpacity,
-          filter: theme.bgFilter,
+          filter: bgFilter,
           transform: `scale(${clipZoom}) translate3d(${clipOffsetX}px, ${Math.cos(t * 1.7) * 10}px, 0)`,
         }}
       >
@@ -112,10 +125,36 @@ export const BackgroundStage: React.FC<BackgroundStageProps> = ({
         style={{
           backgroundImage: `repeating-linear-gradient(0deg, rgba(${theme.scanRgb},0.025) 0px, rgba(${theme.scanRgb},0.025) 1px, transparent 1px, transparent 4px)`,
           transform: `translateY(${(t * 90) % 4}px)`,
-          opacity: 0.45,
+          opacity: Math.min(1, 0.45 * motion.bgScan),
           pointerEvents: "none",
         }}
       />
+
+      {isGlitch && (
+        <AbsoluteFill
+          style={{
+            backgroundImage:
+              "repeating-linear-gradient(0deg, rgba(255,255,255,0.055) 0px, rgba(255,255,255,0.055) 1px, transparent 1px, transparent 3px)",
+            transform: `translateY(${(frame % 3) - 1}px)`,
+            opacity: 0.65 + downbeatPulse * 0.25,
+            mixBlendMode: "overlay",
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      {isPop && (
+        <AbsoluteFill
+          style={{
+            backgroundImage: `radial-gradient(circle, rgba(${theme.scanRgb},0.14) 1.6px, transparent 2px)`,
+            backgroundSize: "20px 20px",
+            transform: `rotate(${Math.sin(t * 0.9) * 1.2}deg) scale(1.06)`,
+            opacity: 0.22 + beatPulse * 0.1,
+            mixBlendMode: "overlay",
+            pointerEvents: "none",
+          }}
+        />
+      )}
 
       <AbsoluteFill
         style={{

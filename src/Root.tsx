@@ -16,7 +16,7 @@ export const RemotionRoot: React.FC = () => {
       fps={DATA.fps}
       width={DATA.width}
       height={DATA.height}
-      defaultProps={{ theme: "gold" } as EditCompositionProps}
+      defaultProps={{ theme: "gold", motion: "classic" } as EditCompositionProps}
     />
   );
 };

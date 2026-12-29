@@ -1,6 +1,8 @@
 import React from "react";
 import { AbsoluteFill } from "remotion";
 import type { SceneId } from "./types";
+import type { Motion } from "./motions";
+import { clamp01, easeOutBack } from "./beatUtils";
 
 interface CameraRigProps {
   t: number;
@@ -9,6 +11,9 @@ interface CameraRigProps {
   beatPulse: number;
   downbeatPulse: number;
   bass: number;
+  motion: Motion;
+  cutIndex: number;
+  cutAge: number;
   children: React.ReactNode;
 }
 
@@ -19,12 +24,15 @@ export const CameraRig: React.FC<CameraRigProps> = ({
   beatPulse,
   downbeatPulse,
   bass,
+  motion,
+  cutIndex,
+  cutAge,
   children,
 }) => {
   // Always-moving orbital drift so nothing ever freezes > 0.5s
-  const driftX = Math.sin(t * 1.9) * 14 + Math.cos(t * 3.1) * 6;
-  const driftY = Math.cos(t * 1.6) * 10 + Math.sin(t * 2.7) * 4;
-  const driftRotZ = Math.sin(t * 1.35) * 0.9;
+  const driftX = (Math.sin(t * 1.9) * 14 + Math.cos(t * 3.1) * 6) * motion.drift;
+  const driftY = (Math.cos(t * 1.6) * 10 + Math.sin(t * 2.7) * 4) * motion.drift;
+  const driftRotZ = Math.sin(t * 1.35) * 0.9 * motion.rot;
 
   let sceneX = 0;
   let sceneY = 0;
@@ -72,22 +80,59 @@ export const CameraRig: React.FC<CameraRigProps> = ({
   }
 
   // Per-beat punch + bass micro-shake
-  const heat = sceneId === "triple" ? 1.35 : 1;
+  const heat = (sceneId === "triple" ? 1.35 : 1) * motion.shake;
   const shakeX = (Math.sin(t * 78) * bass * 5.5 + Math.cos(t * 112) * downbeatPulse * 4.5) * heat;
   const shakeY = (Math.cos(t * 69) * bass * 4.5 + Math.sin(t * 97) * downbeatPulse * 3.5) * heat;
-  const punchZoom = beatPulse * 0.028 + downbeatPulse * 0.032;
+  const punchZoom = (beatPulse * 0.028 + downbeatPulse * 0.032) * motion.punch;
 
-  const finalScale = sceneScale + punchZoom;
-  const finalX = driftX + sceneX + shakeX;
-  const finalY = driftY + sceneY + shakeY;
-  const finalRotZ = driftRotZ + sceneRotZ + downbeatPulse * 0.65 * Math.sin(t * 4);
+  // Cut transitions + motion-specific camera language
+  const cutProgress = motion.cutSec > 0 ? clamp01(cutAge / motion.cutSec) : 1;
+  const cutEase = 1 - Math.pow(1 - cutProgress, 3);
+  const cutRemain = 1 - cutEase;
+  const dir = cutIndex % 2 === 0 ? 1 : -1;
+
+  let transX = 0;
+  let transY = 0;
+  let transScale = 0;
+  let transRot = 0;
+  let skewX = 0;
+  let blurPx = 0;
+
+  if (motion.id === "whip") {
+    transX = dir * cutRemain * motion.cutShift;
+    transScale = cutRemain * motion.cutZoom;
+    transRot = -dir * cutRemain * motion.cutRot;
+    skewX = -dir * cutRemain * 12;
+    blurPx = cutRemain * 14;
+  } else if (motion.id === "glitch") {
+    const decay = 1 - clamp01(cutAge / motion.cutSec);
+    const skip = Math.sin(cutAge * 147) > 0.25 ? 1 : 0.35;
+    transX = Math.sin(cutIndex * 17.3 + t * 190) * motion.cutShift * decay * skip;
+    transY = Math.cos(cutIndex * 9.1 + t * 230) * 11 * decay;
+    transScale = decay * motion.cutZoom;
+    skewX = Math.sin(cutIndex * 4.7 + t * 140) * 8 * decay;
+  } else if (motion.id === "pop") {
+    const pop = cutProgress >= 1 ? 1 : easeOutBack(cutProgress);
+    transScale = (pop - 1) * motion.cutZoom * 2.4;
+    transRot = dir * cutRemain * motion.cutRot;
+    transY = cutRemain * -16;
+  } else if (motion.id === "cinema") {
+    transScale = Math.sin(t * 0.35) * 0.012;
+  }
+
+  const finalScale = sceneScale + punchZoom + transScale;
+  const finalX = driftX + sceneX + shakeX + transX;
+  const finalY = driftY + sceneY + shakeY + transY;
+  const finalRotZ = driftRotZ + sceneRotZ + downbeatPulse * 0.65 * Math.sin(t * 4) + transRot;
+  const filter = blurPx > 0.05 ? `blur(${blurPx.toFixed(2)}px)` : undefined;
 
   return (
     <AbsoluteFill style={{ overflow: "hidden", zIndex: 5 }}>
       <AbsoluteFill
         style={{
-          transform: `translate3d(${finalX.toFixed(2)}px, ${finalY.toFixed(2)}px, 0) scale(${finalScale.toFixed(4)}) rotateZ(${finalRotZ.toFixed(2)}deg)`,
+          transform: `translate3d(${finalX.toFixed(2)}px, ${finalY.toFixed(2)}px, 0) scale(${finalScale.toFixed(4)}) rotateZ(${finalRotZ.toFixed(2)}deg) skewX(${skewX.toFixed(2)}deg)`,
           transformOrigin: "50% 50%",
+          filter,
         }}
       >
         {children}
