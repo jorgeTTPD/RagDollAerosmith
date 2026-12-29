@@ -1,4 +1,4 @@
-export type MotionId = "classic" | "glitch" | "cinema" | "pop" | "whip";
+export type MotionId = "classic" | "glitch" | "cinema" | "pop" | "whip" | "soft";
 
 export interface Motion {
   id: MotionId;
@@ -109,6 +109,24 @@ export const MOTIONS: Record<MotionId, Motion> = {
     bgScan: 1.2,
     bgSat: 0.12,
     bgContrast: 0.08,
+  },
+  soft: {
+    id: "soft",
+    version: "M5",
+    name: "Soft Motion",
+    description: "Transiciones sedosas, zoom lento, destellos tenues y marco fino redondeado.",
+    drift: 0.5,
+    shake: 0.12,
+    punch: 0.42,
+    rot: 0.22,
+    cutSec: 0.55,
+    cutShift: 0,
+    cutZoom: 0.032,
+    cutRot: 0.5,
+    flash: 0.55,
+    bgScan: 0.45,
+    bgSat: -0.08,
+    bgContrast: 0.04,
   },
 };
 

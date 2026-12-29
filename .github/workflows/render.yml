@@ -10,11 +10,11 @@ on:
         type: choice
         options: [gold, crimson, violet, mono, cobalt]
       motion:
-        description: "Pack de movimiento y transiciones (classic=v1 original, glitch, cinema, pop, whip)"
+        description: "Pack de movimiento y transiciones (classic=v1 original, glitch, cinema, pop, whip, soft)"
         required: false
         default: "classic"
         type: choice
-        options: [classic, glitch, cinema, pop, whip]
+        options: [classic, glitch, cinema, pop, whip, soft]
       crf:
         description: "Calidad H.264 (CRF, menor = mejor calidad; 16 recomendado)"
         required: false

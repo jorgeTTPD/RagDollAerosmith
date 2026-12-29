@@ -79,6 +79,13 @@ export const CameraRig: React.FC<CameraRigProps> = ({
       break;
   }
 
+  if (motion.id === "soft") {
+    sceneX *= 0.45;
+    sceneY *= 0.45;
+    sceneRotZ *= 0.35;
+    sceneScale = 1.02 + (sceneScale - 1.02) * 0.7;
+  }
+
   // Per-beat punch + bass micro-shake
   const heat = (sceneId === "triple" ? 1.35 : 1) * motion.shake;
   const shakeX = (Math.sin(t * 78) * bass * 5.5 + Math.cos(t * 112) * downbeatPulse * 4.5) * heat;
@@ -118,6 +125,13 @@ export const CameraRig: React.FC<CameraRigProps> = ({
     transY = cutRemain * -16;
   } else if (motion.id === "cinema") {
     transScale = Math.sin(t * 0.35) * 0.012;
+  } else if (motion.id === "soft") {
+    const smooth = 1 - Math.pow(1 - cutProgress, 2);
+    const remain = 1 - smooth;
+    transScale = remain * motion.cutZoom + Math.sin(t * 0.4) * 0.006;
+    transY = remain * 12;
+    transRot = dir * remain * motion.cutRot;
+    blurPx = remain * 2.4;
   }
 
   const finalScale = sceneScale + punchZoom + transScale;

@@ -26,6 +26,7 @@ Contact sheets: `out/versions/<theme>_sheet.jpg`
 | M2 | `cinema` | Cinema Frame | Letterbox 2.00:1, grano de película, viñeta, luz de fuga y cámara pesada. |
 | M3 | `pop` | Pop Comic | Marco grueso de cómic, trama de puntos, sello “RAG!”, líneas de velocidad y rebote. |
 | M4 | `whip` | Whip Kinetic | Latigazos laterales con blur, estelas de velocidad, marco visor y viñeta. |
+| M5 | `soft` | Soft Motion | Transiciones sedosas, zoom lento, bokeh, viñeta y marco fino redondeado. |
 
 Contact sheets: `out/motions/<motion>_sheet.jpg`  
 Clips de 3 s (clímax triple, 768×432): `out/motions/clips/<motion>_triple.mp4`
@@ -38,6 +39,7 @@ Clips de 3 s (clímax triple, 768×432): `out/motions/clips/<motion>_triple.mp4`
 | v7 | `violet` | `cinema` | Violet Cinema |
 | v8 | `mono` | `pop` | Mono Pop Comic |
 | v9 | `cobalt` | `whip` | Cobalt Whip |
+| v10 | `crimson` | `soft` | Crimson Soft |
 
 ## Comandos
 

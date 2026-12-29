@@ -396,6 +396,111 @@ export const FrameOverlay: React.FC<FrameOverlayProps> = ({
     );
   }
 
+  if (motion.id === "soft") {
+    const b1x = Math.sin(t * 0.47) * 9;
+    const b1y = Math.cos(t * 0.39) * 7;
+    const b2x = Math.cos(t * 0.33 + 1.2) * 8;
+    const b2y = Math.sin(t * 0.41 + 0.6) * 6;
+    return (
+      <AbsoluteFill style={{ pointerEvents: "none", zIndex: 15, overflow: "hidden" }}>
+        {/* Bokeh suave */}
+        <div
+          style={{
+            position: "absolute",
+            left: `${(10 + b1x).toFixed(2)}%`,
+            top: `${(8 + b1y).toFixed(2)}%`,
+            width: 620,
+            height: 620,
+            borderRadius: "50%",
+            background: `radial-gradient(circle, rgba(${theme.glowB},0.2) 0%, rgba(${theme.glowB},0.05) 42%, transparent 72%)`,
+            filter: "blur(38px)",
+            opacity: 0.65 + beatPulse * 0.15,
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            right: `${(4 + b2x).toFixed(2)}%`,
+            bottom: `${(2 + b2y).toFixed(2)}%`,
+            width: 700,
+            height: 700,
+            borderRadius: "50%",
+            background: `radial-gradient(circle, rgba(${theme.glowA},0.18) 0%, rgba(${theme.glowA},0.04) 45%, transparent 72%)`,
+            filter: "blur(44px)",
+            opacity: 0.6 + downbeatPulse * 0.15,
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            left: "48%",
+            top: "42%",
+            width: 380,
+            height: 380,
+            borderRadius: "50%",
+            background: `radial-gradient(circle, rgba(${theme.textRgb},0.08) 0%, transparent 70%)`,
+            filter: "blur(30px)",
+            transform: `translate(-50%, -50%) translate(${(b2x * 4).toFixed(1)}px, ${(b1y * 4).toFixed(1)}px)`,
+            opacity: 0.55,
+          }}
+        />
+        {/* Viñeta suave */}
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            boxShadow: "inset 0 0 170px 34px rgba(0,0,0,0.46)",
+          }}
+        />
+        {/* Marco fino redondeado */}
+        <div
+          style={{
+            position: "absolute",
+            inset: 24,
+            borderRadius: 34,
+            border: `2px solid rgba(${theme.textRgb},${(0.26 + downbeatPulse * 0.08).toFixed(3)})`,
+            boxShadow: `inset 0 0 0 1px rgba(${theme.baseRgb},0.5), 0 0 34px rgba(${theme.cardGlowRgb},0.14)`,
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            inset: 36,
+            borderRadius: 26,
+            border: `1px solid rgba(${theme.textRgb},0.1)`,
+          }}
+        />
+        {/* Etiquetas discretas */}
+        <div
+          style={{
+            position: "absolute",
+            left: 56,
+            top: 48,
+            fontFamily: MONO_FONT,
+            fontSize: 12,
+            letterSpacing: "0.32em",
+            color: `rgba(${theme.textRgb},0.42)`,
+          }}
+        >
+          AEROSMITH · RAG DOLL
+        </div>
+        <div
+          style={{
+            position: "absolute",
+            right: 56,
+            bottom: 48,
+            fontFamily: MONO_FONT,
+            fontSize: 12,
+            letterSpacing: "0.32em",
+            color: `rgba(${theme.textRgb},0.36)`,
+          }}
+        >
+          {`${t.toFixed(2)}s`}
+        </div>
+      </AbsoluteFill>
+    );
+  }
+
   // whip
   const whip = 1 - clamp01(cutAge / motion.cutSec);
   const ease = 1 - Math.pow(1 - clamp01(cutAge / motion.cutSec), 3);
