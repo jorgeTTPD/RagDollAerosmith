@@ -2,19 +2,13 @@ import React from "react";
 import { AbsoluteFill } from "remotion";
 import { DISPLAY_FONT, easeOutBack, easeOutExpo, getPulse } from "./beatUtils";
 import type { LyricPhrase } from "./types";
+import type { Theme } from "./themes";
 
 interface KineticLyricsProps {
   t: number;
   phrases: LyricPhrase[];
+  theme: Theme;
 }
-
-const PALETTE = {
-  crimson: "#C91D2E",
-  crimsonBright: "#E5283B",
-  gold: "#F5C71A",
-  goldBright: "#FFD83B",
-  cream: "#FFF5E4",
-};
 
 const KEY_WORDS: Record<string, Set<string>> = {
   hero1: new Set(["RAG", "DOLL", "MOVIE"]),
@@ -45,7 +39,7 @@ function wordSize(kind: string, w: string): number {
   }
 }
 
-export const KineticLyrics: React.FC<KineticLyricsProps> = ({ t, phrases }) => {
+export const KineticLyrics: React.FC<KineticLyricsProps> = ({ t, phrases, theme }) => {
   const pickup = phrases.find((p) => p.kind === "pickup");
   const hero = phrases.find(
     (p) => (p.kind === "hero1" || p.kind === "hero1b" || p.kind === "hero2") && t >= p.start && t <= p.end
@@ -60,13 +54,14 @@ export const KineticLyrics: React.FC<KineticLyricsProps> = ({ t, phrases }) => {
           <div
             style={{
               fontFamily: DISPLAY_FONT,
+              fontStyle: theme.italic ? "italic" : "normal",
               fontSize: 200,
               fontWeight: 900,
-              letterSpacing: "-0.03em",
-              color: PALETTE.goldBright,
+              letterSpacing: theme.tracking,
+              color: theme.active,
               WebkitTextStroke: "5px rgba(8,8,8,0.55)",
               transform: `scale(${0.72 + easeOutBack(t / 0.22) * 0.34}) rotate(-3deg)`,
-              textShadow: "0 0 60px rgba(229,40,59,0.85), 0 18px 44px rgba(0,0,0,0.8)",
+              textShadow: `0 0 60px rgba(${theme.activeGlowRgb},0.85), 0 18px 44px rgba(0,0,0,0.8)`,
               opacity: t > 0.42 ? Math.max(0, 1 - (t - 0.42) / 0.08) : 1,
             }}
           >
@@ -75,11 +70,11 @@ export const KineticLyrics: React.FC<KineticLyricsProps> = ({ t, phrases }) => {
         </AbsoluteFill>
       )}
 
-      {hero && <HeroPhraseBlock phrase={hero} t={t} beatPulse={0} />}
+      {hero && <HeroPhraseBlock phrase={hero} t={t} theme={theme} />}
 
-      {triple && <TripleClimax phrase={triple} t={t} />}
+      {triple && <TripleClimax phrase={triple} t={t} theme={theme} />}
 
-      {outro && <HeroPhraseBlock phrase={outro} t={t} beatPulse={0} />}
+      {outro && <HeroPhraseBlock phrase={outro} t={t} theme={theme} />}
     </AbsoluteFill>
   );
 };
@@ -87,10 +82,10 @@ export const KineticLyrics: React.FC<KineticLyricsProps> = ({ t, phrases }) => {
 interface HeroBlockProps {
   phrase: LyricPhrase;
   t: number;
-  beatPulse: number;
+  theme: Theme;
 }
 
-const HeroPhraseBlock: React.FC<HeroBlockProps> = ({ phrase, t }) => {
+const HeroPhraseBlock: React.FC<HeroBlockProps> = ({ phrase, t, theme }) => {
   const isRightAligned = phrase.kind === "hero1";
   const isLeftAligned = phrase.kind === "hero1b";
   const isDiagonal = phrase.kind === "hero2";
@@ -151,10 +146,11 @@ const HeroPhraseBlock: React.FC<HeroBlockProps> = ({ phrase, t }) => {
               style={{
                 display: "inline-block",
                 fontFamily: DISPLAY_FONT,
+                fontStyle: theme.italic ? "italic" : "normal",
                 fontSize: wordSize(phrase.kind, word.w),
                 fontWeight: 900,
                 lineHeight: 0.92,
-                letterSpacing: "-0.03em",
+                letterSpacing: theme.tracking,
                 textTransform: "uppercase",
                 visibility: "hidden",
               }}
@@ -183,27 +179,25 @@ const HeroPhraseBlock: React.FC<HeroBlockProps> = ({ phrase, t }) => {
         const fillColor = isHollow
           ? "transparent"
           : isCurrent
-          ? PALETTE.goldBright
+          ? theme.active
           : isKeyWord
-          ? PALETTE.crimsonBright
-          : PALETTE.cream;
+          ? theme.keyPast
+          : theme.normalPast;
 
         const stroke = isHollow
-          ? `5px ${phrase.kind === "outro" ? PALETTE.gold : PALETTE.goldBright}`
+          ? `5px ${theme.hollowStroke}`
           : isCurrent
           ? "3px rgba(8,8,8,0.6)"
           : "2px rgba(8,8,8,0.45)";
 
         const shadow = rgbSplit
-          ? "-7px 0 0 rgba(229,40,59,0.9), 7px 0 0 rgba(245,199,26,0.85), 0 18px 40px rgba(0,0,0,0.75)"
+          ? `-7px 0 0 ${theme.rgbSplitA}, 7px 0 0 ${theme.rgbSplitB}, 0 18px 40px rgba(0,0,0,0.75)`
           : isHollow
-          ? phrase.kind === "outro"
-            ? "0 0 44px rgba(245,199,26,0.55), 0 14px 36px rgba(0,0,0,0.72)"
-            : "-5px 0 0 rgba(229,40,59,0.55), 0 0 34px rgba(245,199,26,0.55), 0 14px 36px rgba(0,0,0,0.7)"
+          ? `0 0 44px rgba(${theme.hollowGlowRgb},0.55), 0 14px 36px rgba(0,0,0,0.72)`
           : isCurrent
-          ? "0 0 38px rgba(245,199,26,0.65), 0 14px 36px rgba(0,0,0,0.72)"
+          ? `0 0 38px rgba(${theme.activeGlowRgb},0.7), 0 14px 36px rgba(0,0,0,0.72)`
           : isKeyWord
-          ? "0 0 26px rgba(229,40,59,0.35), 0 12px 28px rgba(0,0,0,0.68)"
+          ? `0 0 26px rgba(${theme.keyGlowRgb},0.35), 0 12px 28px rgba(0,0,0,0.68)`
           : "0 12px 28px rgba(0,0,0,0.68)";
 
         const floatY = Math.sin(t * 5.2 + idx * 0.9) * 5;
@@ -214,10 +208,11 @@ const HeroPhraseBlock: React.FC<HeroBlockProps> = ({ phrase, t }) => {
             style={{
               display: "inline-block",
               fontFamily: DISPLAY_FONT,
+              fontStyle: theme.italic ? "italic" : "normal",
               fontSize,
               fontWeight: 900,
               lineHeight: 0.92,
-              letterSpacing: "-0.03em",
+              letterSpacing: theme.tracking,
               color: fillColor,
               WebkitTextStroke: stroke,
               textShadow: shadow,
@@ -236,9 +231,10 @@ const HeroPhraseBlock: React.FC<HeroBlockProps> = ({ phrase, t }) => {
 interface TripleProps {
   phrase: LyricPhrase;
   t: number;
+  theme: Theme;
 }
 
-const TripleClimax: React.FC<TripleProps> = ({ phrase, t }) => {
+const TripleClimax: React.FC<TripleProps> = ({ phrase, t, theme }) => {
   const rag = phrase.words[0];
   const doll = phrase.words[1];
   const repStarts = [phrase.words[2].start, phrase.words[7].start, phrase.words[12].start];
@@ -260,20 +256,21 @@ const TripleClimax: React.FC<TripleProps> = ({ phrase, t }) => {
           gap: "0.22em",
           alignItems: "baseline",
           fontFamily: DISPLAY_FONT,
+          fontStyle: theme.italic ? "italic" : "normal",
           fontWeight: 900,
           fontSize: 176,
           lineHeight: 0.92,
-          letterSpacing: "-0.035em",
+          letterSpacing: theme.tracking,
           textTransform: "uppercase",
           transform: `translate(-50%, 0) rotate(-2deg) scale(${(0.72 + headerPop * 0.28 + flash * 0.05).toFixed(3)})`,
           opacity: t >= rag.start ? 1 : 0,
-          textShadow: `0 0 ${36 + flash * 30}px rgba(229,40,59,${(0.5 + flash * 0.35).toFixed(3)}), 0 16px 40px rgba(0,0,0,0.78)`,
+          textShadow: `0 0 ${36 + flash * 30}px rgba(${theme.activeGlowRgb},${(0.5 + flash * 0.35).toFixed(3)}), 0 16px 40px rgba(0,0,0,0.78)`,
         }}
       >
         <span
           style={{
             display: "inline-block",
-            color: t <= rag.end + 0.1 ? PALETTE.goldBright : PALETTE.gold,
+            color: theme.active,
             WebkitTextStroke: "3px rgba(8,8,8,0.55)",
             transform: `translateY(${(Math.sin(t * 5 + 0.2) * 5).toFixed(1)}px) scale(${(t >= rag.start - 0.02 && t <= rag.end + 0.1 ? 1.08 : 1).toFixed(3)})`,
           }}
@@ -283,7 +280,7 @@ const TripleClimax: React.FC<TripleProps> = ({ phrase, t }) => {
         <span
           style={{
             display: "inline-block",
-            color: PALETTE.crimsonBright,
+            color: theme.keyPast,
             WebkitTextStroke: "3px rgba(8,8,8,0.55)",
             transform: `translateY(${(Math.sin(t * 5 + 1.1) * 5).toFixed(1)}px) scale(${(t >= doll.start - 0.02 && t <= doll.end + 0.1 ? 1.08 : 1).toFixed(3)})`,
           }}
@@ -315,17 +312,18 @@ const TripleClimax: React.FC<TripleProps> = ({ phrase, t }) => {
               alignItems: "center",
               gap: "22px",
               fontFamily: DISPLAY_FONT,
+              fontStyle: theme.italic ? "italic" : "normal",
               fontWeight: 900,
               fontSize: rowSizes[rep],
               lineHeight: 0.92,
-              letterSpacing: "-0.03em",
+              letterSpacing: theme.tracking,
               textTransform: "uppercase",
               whiteSpace: "nowrap",
               opacity: rowOpacity,
               transform: `translate(-50%, -50%) rotate(${rep % 2 === 0 ? -1.2 : 1.2}deg) scale(${((0.78 + pop * 0.22) * rowScale).toFixed(3)})`,
               textShadow:
                 isLatest
-                  ? `0 0 34px rgba(245,199,26,${(0.35 + flash * 0.4).toFixed(3)}), 0 12px 32px rgba(0,0,0,0.75)`
+                  ? `0 0 34px rgba(${theme.activeGlowRgb},${(0.35 + flash * 0.4).toFixed(3)}), 0 12px 32px rgba(0,0,0,0.75)`
                   : "0 10px 26px rgba(0,0,0,0.7)",
             }}
           >
@@ -339,13 +337,7 @@ const TripleClimax: React.FC<TripleProps> = ({ phrase, t }) => {
               }
               const isCurrent = t >= word.start - 0.02 && t <= word.end + 0.08;
               const isMe = word.w === "ME" || word.w === "BABY";
-              const fill = isCurrent
-                ? PALETTE.goldBright
-                : isMe
-                ? isLatest
-                  ? PALETTE.crimsonBright
-                  : "#B8192A"
-                : PALETTE.cream;
+              const fill = isCurrent ? theme.active : isMe ? theme.keyPast : theme.text;
               const wAge = Math.max(0, t - word.start);
               const wPop = easeOutBack(wAge / 0.14);
               return (

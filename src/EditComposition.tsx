@@ -7,11 +7,18 @@ import { SpotifyPlayer } from "./SpotifyPlayer";
 import { clamp01, findLastIndex, getPulse, getSceneAt } from "./beatUtils";
 import editDataJson from "./editData.json";
 import type { EditData } from "./types";
+import { THEMES } from "./themes";
+import type { ThemeId } from "./themes";
 
 const DATA = editDataJson as EditData;
 const TRIPLE_FLASH_TIMES = [16.86, 17.68, 18.68];
 
-export const EditComposition: React.FC = () => {
+export type EditCompositionProps = {
+  theme: ThemeId;
+};
+
+export const EditComposition: React.FC<EditCompositionProps> = ({ theme }) => {
+  const T = THEMES[theme] ?? THEMES.gold;
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
@@ -51,7 +58,7 @@ export const EditComposition: React.FC = () => {
   );
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#080808" }}>
+    <AbsoluteFill style={{ backgroundColor: T.base }}>
       <Audio
         src={staticFile(DATA.audioFile)}
         startFrom={startFrom}
@@ -71,6 +78,7 @@ export const EditComposition: React.FC = () => {
         energy={energy}
         bass={bass}
         brollClip={brollClip}
+        theme={T}
       />
 
       <CameraRig
@@ -101,26 +109,27 @@ export const EditComposition: React.FC = () => {
           clipCount={DATA.brollClips.length}
           brollClip={brollClip}
           activeTicker={activeTicker}
+          theme={T}
         />
 
-        <KineticLyrics t={t} phrases={DATA.phrases} />
+        <KineticLyrics t={t} phrases={DATA.phrases} theme={T} />
       </CameraRig>
 
       {/* Subtle beat flash overlay on strong downbeats */}
       <AbsoluteFill
         style={{
-          background: `radial-gradient(circle at 50% 50%, rgba(255,245,228,${(downbeatPulse * 0.12).toFixed(3)}) 0%, rgba(201,29,46,${(downbeatPulse * 0.12).toFixed(3)}) 45%, transparent 100%)`,
+          background: `radial-gradient(circle at 50% 50%, rgba(${T.flashWhite},${(downbeatPulse * 0.12).toFixed(3)}) 0%, rgba(${T.flashColor},${(downbeatPulse * 0.12).toFixed(3)}) 45%, transparent 100%)`,
           mixBlendMode: "screen",
           pointerEvents: "none",
           zIndex: 12,
         }}
       />
 
-      {/* Crimson/gold flash on each "baby, won't you do me" repetition */}
+      {/* Accent flash on each "baby, won't you do me" repetition */}
       {tripleFlash > 0.01 && (
         <AbsoluteFill
           style={{
-            background: `radial-gradient(circle at 50% 55%, rgba(255,216,59,${(tripleFlash * 0.22).toFixed(3)}) 0%, rgba(229,40,59,${(tripleFlash * 0.28).toFixed(3)}) 38%, transparent 78%)`,
+            background: `radial-gradient(circle at 50% 55%, rgba(${T.tripleHighlightRgb},${(tripleFlash * 0.22).toFixed(3)}) 0%, rgba(${T.flashColor},${(tripleFlash * 0.28).toFixed(3)}) 38%, transparent 78%)`,
             mixBlendMode: "screen",
             pointerEvents: "none",
             zIndex: 13,
@@ -132,7 +141,7 @@ export const EditComposition: React.FC = () => {
       {fadeOutAlpha > 0.001 && (
         <AbsoluteFill
           style={{
-            backgroundColor: "#080808",
+            backgroundColor: T.base,
             opacity: fadeOutAlpha,
             pointerEvents: "none",
             zIndex: 20,
