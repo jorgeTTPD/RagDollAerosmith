@@ -55,6 +55,7 @@ jobs:
         run: |
           NEED_APT=0
           command -v ffmpeg >/dev/null 2>&1 || NEED_APT=1
+          command -v ffprobe >/dev/null 2>&1 || NEED_APT=1
           fc-list | grep -qi "Liberation Sans" || NEED_APT=1
           if [ "$NEED_APT" -eq 1 ]; then
             sudo DEBIAN_FRONTEND=noninteractive timeout 90 apt-get -o Acquire::http::Timeout=15 -o Acquire::Retries=2 update -qq
@@ -90,7 +91,14 @@ jobs:
 
       - name: Verify output with ffprobe
         run: |
-          ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames -of default=noprint_wrappers=1 "out/rag-doll-${{ inputs.theme }}-${{ inputs.motion }}-1080p60.mp4"
+          FILE="out/rag-doll-${{ inputs.theme }}-${{ inputs.motion }}-1080p60.mp4"
+          if command -v ffprobe >/dev/null 2>&1; then
+            ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames -of default=noprint_wrappers=1 "$FILE"
+          else
+            echo "ffprobe not available; checking with ffmpeg"
+            test -s "$FILE"
+            ffmpeg -hide_banner -i "$FILE" -f null - 2>&1 | tail -12
+          fi
 
       - name: Upload rendered video artifact
         uses: actions/upload-artifact@v4
