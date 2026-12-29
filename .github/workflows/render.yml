@@ -1,0 +1,87 @@
+name: Render Rag Doll Edit (1080p 60fps)
+
+on:
+  workflow_dispatch:
+    inputs:
+      crf:
+        description: "Calidad H.264 (CRF, menor = mejor calidad; 16 recomendado)"
+        required: false
+        default: "16"
+        type: string
+      scale:
+        description: "Escala (1 = 1920x1080 nativo, 0.5 = 960x540 prueba)"
+        required: false
+        default: "1"
+        type: string
+      preset:
+        description: "Preset x264"
+        required: false
+        default: "medium"
+        type: choice
+        options: [ultrafast, fast, medium, slow]
+      concurrency:
+        description: "Workers de render en paralelo"
+        required: false
+        default: "2"
+        type: string
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install system deps (ffmpeg + lightweight fonts)
+        run: |
+          NEED_APT=0
+          command -v ffmpeg >/dev/null 2>&1 || NEED_APT=1
+          fc-list | grep -qi "Liberation Sans" || NEED_APT=1
+          if [ "$NEED_APT" -eq 1 ]; then
+            sudo DEBIAN_FRONTEND=noninteractive timeout 90 apt-get -o Acquire::http::Timeout=15 -o Acquire::Retries=2 update -qq
+            sudo DEBIAN_FRONTEND=noninteractive timeout 90 apt-get -o Acquire::http::Timeout=15 -o Acquire::Retries=2 install -y -qq --no-install-recommends ffmpeg fonts-dejavu-core fonts-liberation || true
+          else
+            echo "ffmpeg and Liberation Sans already available"
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Ensure Remotion browser
+        run: npx remotion browser ensure
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Render high-quality video
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts RagDollEdit out/rag-doll-1080p60.mp4 \
+            --codec=h264 \
+            --crf="${{ inputs.crf }}" \
+            --scale="${{ inputs.scale }}" \
+            --pixel-format=yuv420p \
+            --x264-preset="${{ inputs.preset }}" \
+            --audio-codec=aac \
+            --audio-bitrate=320k \
+            --concurrency="${{ inputs.concurrency }}" \
+            --gl=swangle \
+            --enable-multiprocess-on-linux
+
+      - name: Verify output with ffprobe
+        run: |
+          ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames -of default=noprint_wrappers=1 out/rag-doll-1080p60.mp4
+
+      - name: Upload rendered video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-doll-1080p60
+          path: out/rag-doll-1080p60.mp4
+          retention-days: 14
